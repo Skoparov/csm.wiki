@@ -1,2 +1,1 @@
-## General overview 
 The idea behind the `csm` state machine revolves around several concepts, which are listed below. The implementation decouples the event actions logic from that of state transitions and decouples the state machine from the object the state machine is required for, introducing the concept of a stateful object. The motivation is to separate the logic of the state machine itself from the business logic of the object it operates with.
