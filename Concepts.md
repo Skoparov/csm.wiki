@@ -9,12 +9,14 @@
 * [Predicate wrappers and convenience typedefs](https://github.com/Skoparov/csm/wiki/Concepts/#predicate-wrappers-and-convenience-typedefs)
 
 ### Stateful Object
-A stateful object is your object that you need a state machine for. In addition to the data related to the object itself it must also contain the declaration of the transition table, the states and might contain the declaration of the action rules, actions and guards. The object must inherit from the `csm::StatefulObject` base class which provides definitions for various types used to declare states, transition tables and event rules.
+A stateful object is your object that you need a state machine for. In addition to the data related to the object itself it must also contain the declaration of the transition table, the states and might contain the declaration of the action rules, the actions and the guards. The object must inherit from the `csm::StatefulObject` base class, which provides definitions for various types used to declare states, transition tables and event rules.
 
 ### State
-`csm` operates with two types of states. The first one is the external states, which mush be declared as an enum. The second type is internal states, which mush inherit the `State` base class defined in `csm::StatefulObject` and specialized with the corresponding enum. This separarion exists to decouple the states operated by the state machine from the external states that might be used by external entities and allow the user to make internal states private.
+The library operates with two types of states. The first one is the external state, which mush be declared as an enum. The second type is internal in relation to the user defined stateful object, mush inherit the `State` base class defined in `csm::StatefulObject` and specialized with the corresponding enum value. This separarion exists to decouple the states operated by the state machine from the external states that might be used by external entities, which allows the user to make internal states private.
 
-Internal states might define entry\exit actions that are called upon the corresponding transition. These definitions are optional. Both of the actions are supplied with the state information, a reference to the object itself and a reference to the action that caused the transition. The definition of a state might look like this:
+Internal states might define entry/exit actions that are called upon the corresponding transition. These definitions are optional. Both of the actions are supplied with the state information, a reference to the object itself and a reference to the action that caused the transition. 
+
+Example:
 ```c++
 enum class ObjectState{ _1 };
 
@@ -22,7 +24,7 @@ struct Object : csm::StatefulObject<Object>
 {
   struct State1 : State<ObjectState::_1>
   {
-    template<SwitchState To, class Event>
+    template<SwitchState From, class Event>
     void OnEnter(Object&, const Event&){}
 
     template<SwitchState To, class Event>
@@ -33,7 +35,9 @@ struct Object : csm::StatefulObject<Object>
 ### Event
 An event is simply any structure or a class that might or might not contain any information. It is used to alter the data of a stateful object or it's state.
 ### Guard
-A guard or a trait is a functional object that is used to define the transition or action rules. It must define a function call operator that accepts a reference to the corresponding stateful object as it's only argument and returns `bool`. The definition of a guard might look like this:
+A guard or a trait is a functional object that is used to define the conditions for a transition or an action. It must define a function call operator that accepts a reference to the corresponding stateful object as it's only argument and should return `bool`. 
+
+Example:
 ```c++
 struct Object : csm::StatefulObject<Object>
 {
@@ -41,7 +45,11 @@ struct Object : csm::StatefulObject<Object>
 };
 ```
 ### Action
-An action is a functional object that is used to change the data of the corresponding stateful object. It must define a function call operator that accepts a reference to the corresponding stateful object and the event that triggered it. It also must return `void`. The definition of an action might look like this:
+An action is a functional object that is used to change the data of the corresponding stateful object. It must define a function call operator that accepts a reference to the object and the event that triggered it. It also must return `void`.
+
+Actions are applied **before** transition checks.
+
+Example:
 ```c++
 struct Object : csm::StatefulObject<Object>
 {
@@ -52,18 +60,18 @@ struct Object : csm::StatefulObject<Object>
 };
 ```
 ### Transition table
-A transition table defines the rules of state transitions. It must be declared in any stateful object class. A transition table can contain one or more entries, with each of them representing a set of conditions leading to some single state. A general structure of a single entry is:
+A transition table defines the rules of an object's state transitions. It must be declared in any stateful object class. A transition table can contain one or more entries, with each of them representing a set of conditions leading to some single state. A general structure of a single entry is:
 ```
 (From<State1, ...> && On<Event1, ...> && If<Predicate1, ...>) ||
-(From<State2, ...> && On<Event2, ...>) || 
+(From<State2, ...> && On<Event2, ...>) && If<Predicate2, ...>) ||
 ...
 = To<TargetState>
 ```
-The `From<> && On<> && If<>` represents a single statement of an entry, while such statements can be combined using the `||` operator. `From` contains the source states of a single statement, `On` determines the events that can trigger the transition for this statement, and `If` is an optional construction that determines the conditions for the statement. If the `If` is ommited, the transition will occur unconditionally upon meeting the requirement of `From` and `On`.
+The `From<> && On<> && If<>` represents a single statement of an entry, while such statements can be combined using the `||` operator. `From` contains the source states of a single statement, `On` determines the events that can trigger the transition for this statement, and `If` is an optional construction that determines the conditions of the transition for the statement. If the `If` is ommited, the transition will occur unconditionally upon meeting the requirement of `From` and `On`.
 
 The statements and entries are processed from top to bottom until the first statement which conditions are satisfied is found. If there are other statements that can also yield a posititive result, they will be ignored.
 
-An example of a stateful object with a defined transition table is as follows:
+Example:
 ```c++
 enum class ObjectState{ _1, _2, _3 };
 struct Event1{};
@@ -94,9 +102,9 @@ Actions rules define the actions that events should trigger and conditions for t
 ...
 = Do<Action1, ...>
 ```
-Just as with the transition table, the rules are comprised of one or more entries, which are in turn can contain one or more statements. The `If` is also optional, ommiting it would result in unconditional application of the corresponding event. The difference is that the `Do` can contain several actions.
+Just as with the transition table, the rules are processed from top to bottom until a matching one is found and comprised of one or more entries, which are in turn can contain one or more statements. The `If` is also optional, ommiting it would result in unconditional application of the corresponding event. The difference is that `Do` can contain several actions.
 
-An example of a stateful object with defined action rules is as follows:
+Example:
 ```c++
 enum class ObjectState{ _1, _2, _3 };
 struct Event1{};
@@ -135,17 +143,17 @@ struct Object : csm::StatefulObject<Object>
 ```
 ## Predicate wrappers and convenience typedefs
 
-Both transition tables and action rules share the same `If` statement. The barebone `If` checks that all of the provided guards return `true`, which is not always what is required, so `csm` provides several convenience predicate wrappers and typedefs that are defined in `csm::StatefulObject`.
+Both transition tables and action rules share the same `If` statement syntax. The barebone `If` checks that all of the guards return `true`, which is not always what is required, so `csm` provides several convenience predicate wrappers and typedefs defined in `csm::StatefulObject`.
 
 ### Predicate wrappers
 * `Not<P>` negates the result of the underlying predicate
 * `All<P1, ...>` checks that all of the provided predicates yield `true`
-* `Any<P1, ...>` checks that one or more provided predicate yields `true`
+* `Any<P1, ...>` checks that one or more of the provided predicates yield `true`
 * `None<P1, ...>` checks that none of the provided predicates yield `true`
 
 ### Convenience typedefs
-* `IfNot<P>` equvivalent to `If<Not<P>>`
-* `IfAny<P1, ...>` equvivalent to `If<Any<P1, ...>>`
-* `IfNone<P1, ...>` equvivalent to `If<None<P1, ...>>`
+* `IfNot<P>` is equivalent to `If<Not<P>>`
+* `IfAny<P1, ...>` is equivalent to `If<Any<P1, ...>>`
+* `IfNone<P1, ...>` is equivalent to `If<None<P1, ...>>`
 
-All of the wrappers support nesting, which allows for constructions like `Any<Not<...>, All<...>>` etc.
+All of the wrappers can be nested, which allows for constructions like `Any<Not<...>, All<...>>` etc.
