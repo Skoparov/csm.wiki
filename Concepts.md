@@ -2,6 +2,7 @@
 * [Stateful object](https://github.com/Skoparov/csm/wiki/Concepts/#stateful-object)
 * [State](https://github.com/Skoparov/csm/wiki/Concepts/#state)
 * [Event](https://github.com/Skoparov/csm/wiki/Concepts/#event)
+* [Guard](https://github.com/Skoparov/csm/wiki/Concepts/#guard)
 * [Action](https://github.com/Skoparov/csm/wiki/Concepts/#action)
 * [Transition table](https://github.com/Skoparov/csm/wiki/Concepts/#transition-table)
 * [Action Rules](https://github.com/Skoparov/csm/wiki/Concepts/#action-rules)
