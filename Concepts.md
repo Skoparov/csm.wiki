@@ -1,4 +1,12 @@
 ## Concepts
+* [Stateful object](https://github.com/Skoparov/csm/wiki/Concepts/#stateful-object)
+* [State](https://github.com/Skoparov/csm/wiki/Concepts/#state)
+* [Event](https://github.com/Skoparov/csm/wiki/Concepts/#event)
+* [Action](https://github.com/Skoparov/csm/wiki/Concepts/#action)
+* [Transition table](https://github.com/Skoparov/csm/wiki/Concepts/#transition-table)
+* [Action Rules](https://github.com/Skoparov/csm/wiki/Concepts/#action-rules)
+* [Predicate wrappers and convenience typedefs](https://github.com/Skoparov/csm/wiki/Concepts/#predicate-wrappers-and-convenience-typedefs)
+
 ### Stateful Object
 A stateful object is your object that you need a state machine for. In addition to the data related to the object itself it must also contain the declaration of the transition table, the states and might contain the declaration of the action rules, actions and guards. The object must inherit from the `csm::StatefulObject` base class which provides definitions for various types used to declare states, transition tables and event rules.
 
