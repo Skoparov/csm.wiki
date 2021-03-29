@@ -105,7 +105,7 @@ struct Object : csm::StateMachine<Object, ObjectState>
   struct Guard1{ bool operator()(Object&){ return ...; } };
   struct Guard2{ bool operator()(Object&){ return ...; } };
   
-  static constexpr auto Table{ csm::MakeTransitions(
+  static constexpr auto TransitionRules{ csm::MakeTransitionRules(
         (From<State1> && On<Event1>) ||
         (From<State2> && On <Event1> && IfAnd<Guard1, Guard2>)
           = To<State3>,
@@ -148,11 +148,6 @@ struct Object : csm::StateMachine<Object, ObjectState>
     bool operator()(Object&, const Event&){ /* do some stuff */ }
   };
   
-  // table is obligatory
-  static constexpr auto Table{ csm::MakeTransitions(
-        (From<State1> && On<Event1>) = To<State2> 
-  )};
-    
   static constexpr auto ActionRules{ csm::MakeActionRules(
         On<Event1> ||
         On<Event2> && If<Guard> = Do<Action1>
