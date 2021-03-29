@@ -1,7 +1,7 @@
 * [Home](https://github.com/Skoparov/csm/wiki)
 * [General Overview](https://github.com/Skoparov/csm/wiki/General-overview)
 * [Concepts](https://github.com/Skoparov/csm/wiki/Concepts)
-  * [Stateful object](https://github.com/Skoparov/csm/wiki/Concepts/#stateful-object)
+  * [Syntax definitions](https://github.com/Skoparov/csm/wiki/Concepts/#syntax-definitions)
   * [State](https://github.com/Skoparov/csm/wiki/Concepts/#state)
   * [Event](https://github.com/Skoparov/csm/wiki/Concepts/#event)
   * [Guard](https://github.com/Skoparov/csm/wiki/Concepts/#guard)
