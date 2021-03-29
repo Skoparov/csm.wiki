@@ -54,7 +54,7 @@ enum class SwitchState{ On, Off, Broken };
 struct Press{};
 struct Smash{};
 
-struct Switch : csm::StatefulObject<Switch>
+struct Switch : csm::StateMachine<Switch, SwitchState>
 {
     // Internal states
     struct StateOn : State<SwitchState::On>{};
@@ -87,8 +87,7 @@ struct Switch : csm::StatefulObject<Switch>
 
 void UseSwitch()
 {
-    Switch switchObj;
-    csm::StateMachine<Switch> sm{ SwitchState::Off, switchObj };
+    Switch sm{ SwitchState::Off };
 
     sm.ProcessEvent(Press{}); // Off -> On
     auto currState{ sm.GetState() }; // On
@@ -100,4 +99,4 @@ void UseSwitch()
     currState = sm.GetState(); // Broken
 }
 ```
-For more code samples please refer to [examples](https://github.com/Skoparov/csm/tree/main/examples)
+For more code examples please refer to [examples](https://github.com/Skoparov/csm/tree/main/examples)
