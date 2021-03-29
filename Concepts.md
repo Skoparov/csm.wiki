@@ -1,5 +1,5 @@
 ## Concepts
-* [Stateful object](https://github.com/Skoparov/csm/wiki/Concepts/#stateful-object)
+* [Syntax definitions](https://github.com/Skoparov/csm/wiki/Concepts/#syntax-definitions)
 * [State](https://github.com/Skoparov/csm/wiki/Concepts/#state)
 * [Event](https://github.com/Skoparov/csm/wiki/Concepts/#event)
 * [Guard](https://github.com/Skoparov/csm/wiki/Concepts/#guard)
@@ -8,11 +8,30 @@
 * [Action Rules](https://github.com/Skoparov/csm/wiki/Concepts/#action-rules)
 * [Predicate wrappers and convenience typedefs](https://github.com/Skoparov/csm/wiki/Concepts/#predicate-wrappers-and-convenience-typedefs)
 
-### Stateful Object
-A stateful object is your object that you need a state machine for. In addition to the data related to the object itself it must also contain the declaration of the transition table, the states and might contain the declaration of the action rules, the actions and the guards. The object must inherit from the `csm::StatefulObject` base class, which provides definitions for various types used to declare states, transition tables and event rules.
+### Syntax definitions
+All the syntax constructions required to declare transition tables and action rules are provided by `csm::SyntaxDefinitions` base class. It only contains type definitions and constexpr empty struct members.
 
+The `csm::SyntaxDefinitions` class is separated from the `csm::StateMachine` class to allow base classes defining common logic for several derived classes, as `csm::StateMachine` needs the derived class as it's template argument. 
+
+If you inherit from `csm::StateMachine` and the class already has `csm::SyntaxDefinitions` as it's base class, the 'csm::tags::NoSyntaxDefinitions' tag should be passed to `csm::StateMachine` as it inherits `csm::SyntaxDefinitions` by default.
+
+Example:
+```c++
+enum class ObjectState{ _1 };
+
+struct BaseObject : csm::SyntaxDefinitions<ObjectState>
+{
+  /* some logic */
+};
+
+struct Object : BaseObject, csm::StateMachine<Object, ObjectState, tags::NoSyntaxDefinitions>
+{
+  /* some logic */
+};
+
+```
 ### State
-The library operates with two types of states. The first one is the external state, which mush be declared as an enum. The second type is internal in relation to the user defined stateful object, mush inherit the `State` base class defined in `csm::StatefulObject` and specialized with the corresponding enum value. This separarion exists to decouple the states operated by the state machine from the external states that might be used by external entities, which allows the user to make internal states private.
+The library operates with two types of states. The first one is the external state, which mush be declared as an enum. The second type is internal in relation to the user defined stateful object, mush inherit the `State` base class defined in `csm::SyntaxDefinitions` and specialized with the corresponding enum value. This separarion exists to decouple the states operated by the state machine from the external states that might be used by external entities, which allows the user to make internal states private.
 
 Internal states might define entry/exit actions that are called upon the corresponding transition. These definitions are optional. Both of the actions are supplied with the state information, a reference to the object itself and a reference to the action that caused the transition. 
 
@@ -20,7 +39,7 @@ Example:
 ```c++
 enum class ObjectState{ _1 };
 
-struct Object : csm::StatefulObject<Object>
+struct Object : csm::StateMachine<Object, ObjectState>
 {
   struct State1 : State<ObjectState::_1>
   {
@@ -39,19 +58,19 @@ A guard or a trait is a functional object that is used to define the conditions 
 
 Example:
 ```c++
-struct Object : csm::StatefulObject<Object>
+struct Object : csm::StateMachine<Object, ObjectState>
 {
   struct Guard{ bool operator()(Object&){ return ...; } };
 };
 ```
 ### Action
-An action is a functional object that is used to change the data of the corresponding stateful object. It must define a function call operator that accepts a reference to the object and the event that triggered it. It also must return `void`.
+An action is a functional object that is used to change the data of the corresponding state machine object. It must define a function call operator that accepts a reference to the object and the event that triggered it. It also must return `void`.
 
 Actions are applied **before** transition checks.
 
 Example:
 ```c++
-struct Object : csm::StatefulObject<Object>
+struct Object : csm::StateMachine<Object, ObjectState>
 {
   struct Action{
     template<class Event>
@@ -60,14 +79,14 @@ struct Object : csm::StatefulObject<Object>
 };
 ```
 ### Transition table
-A transition table defines the rules of an object's state transitions. It must be declared in any stateful object class. A transition table can contain one or more entries, with each of them representing a set of conditions leading to some single state. A general structure of a single entry is:
+A transition table defines the rules of an object's state transitions. It must be declared in any class inheriting from `csm::StateMachine`. A transition table can contain one or more entries, with each of them representing a set of conditions leading to some single state. A general structure of a single entry is:
 ```
 (From<State1, ...> && On<Event1, ...> && If<Predicate1, ...>) ||
 (From<State2, ...> && On<Event2, ...>) && If<Predicate2, ...>) ||
 ...
 = To<TargetState>
 ```
-The `From<> && On<> && If<>` represents a single statement of an entry, while such statements can be combined using the `||` operator. `From` contains the source states of a single statement, `On` determines the events that can trigger the transition for this statement, and `If` is an optional construction that determines the conditions of the transition for the statement. If the `If` is ommited, the transition will occur unconditionally upon meeting the requirement of `From` and `On`.
+The `From<> && On<> && If<>` represents a single statement of an entry, while such statements can be combined using the `||` operator. `From` contains the source states of a single statement, `On` determines the events that can trigger the transition for this statement, and `If` is an optional construction that determines the conditions of the transition for the statement. If the `If` is omitted, the transition will occur unconditionally upon meeting the requirement of `From` and `On`.
 
 The statements and entries are processed from top to bottom until the first statement which conditions are satisfied is found. If there are other statements that can also yield a posititive result, they will be ignored.
 
@@ -78,7 +97,7 @@ struct Event1{};
 struct Event2{};
 struct Event3{};
 
-struct Object : csm::StatefulObject<Object>
+struct Object : csm::StateMachine<Object, ObjectState>
 {
   struct State1 : State<ObjectState::_1>{};
   struct State2 : State<ObjectState::_2>{};
@@ -102,7 +121,7 @@ Actions rules define the actions that events should trigger and conditions for t
 ...
 = Do<Action1, ...>
 ```
-Just as with the transition table, the rules are processed from top to bottom until a matching one is found and comprised of one or more entries, which are in turn can contain one or more statements. The `If` is also optional, ommiting it would result in unconditional application of the corresponding event. The difference is that `Do` can contain several actions.
+Just as with the transition table, the rules are processed from top to bottom until a matching one is found and comprised of one or more entries, which are in turn can contain one or more statements. The `If` is also optional, omitting it would result in unconditional application of the corresponding event. The difference is that `Do` can contain several actions.
 
 Example:
 ```c++
@@ -112,7 +131,7 @@ struct Event2{};
 struct Event3{};
 struct Event4{};
 
-struct Object : csm::StatefulObject<Object>
+struct Object : csm::StateMachine<Object, ObjectState>
 {
   struct State1 : State<ObjectState::_1>{};
   struct State2 : State<ObjectState::_2>{};
@@ -143,7 +162,7 @@ struct Object : csm::StatefulObject<Object>
 ```
 ## Predicate wrappers and convenience typedefs
 
-Both transition tables and action rules share the same `If` statement syntax. The barebone `If` checks that all of the guards return `true`, which is not always what is required, so `csm` provides several convenience predicate wrappers and typedefs defined in `csm::StatefulObject`.
+Both transition tables and action rules share the same `If` statement syntax. The barebone `If` checks that all of the guards return `true`, which is not always what is required, so `csm` provides several convenience predicate wrappers and typedefs defined in `csm::SyntaxDefinitions`.
 
 ### Predicate wrappers
 * `Not<P>` negates the result of the underlying predicate
