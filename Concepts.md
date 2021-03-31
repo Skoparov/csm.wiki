@@ -60,7 +60,7 @@ Example:
 ```c++
 struct Object : csm::StateMachine<Object, ObjectState>
 {
-  struct Guard{ bool operator()(Object&){ return ...; } };
+  struct Guard{ bool operator()(const Object&){ return ...; } };
 };
 ```
 ### Action
