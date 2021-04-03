@@ -11,9 +11,9 @@
 ### Syntax definitions
 All the syntax constructions required to declare transition tables and action rules are provided by `csm::SyntaxDefinitions` base class. It only contains type definitions and constexpr empty struct members.
 
-The `csm::SyntaxDefinitions` class is separated from the `csm::StateMachine` class to allow the creation of base classes defining common logic for several derived classes, as `csm::StateMachine` needs the derived class as it's template argument. 
+The `csm::SyntaxDefinitions` class is separated from the `csm::StateMachine` class to allow the creation of base classes defining common logic for several derived classes, as `csm::StateMachine` needs a derived class as it's template argument. 
 
-If you inherit from `csm::StateMachine` and the class already has `csm::SyntaxDefinitions` as it's base class, the 'csm::tags::NoSyntaxDefinitions' tag should be passed to `csm::StateMachine` as it inherits `csm::SyntaxDefinitions` by default.
+If you inherit from `csm::StateMachine` and the class already has `csm::SyntaxDefinitions` as it's base class, the 'csm::tags::NoSyntaxDefinitions' tag should be passed to `csm::StateMachine` as it also inherits `csm::SyntaxDefinitions` by default.
 
 Example:
 ```c++
@@ -31,9 +31,9 @@ struct Object : BaseObject, csm::StateMachine<Object, ObjectState, tags::NoSynta
 
 ```
 ### State
-The library operates with two types of states. The first one is the external state, which mush be declared as an enum. The second type is internal in relation to the user defined stateful object, mush inherit the `State` base class defined in `csm::SyntaxDefinitions` and specialized with the corresponding enum value. This separarion exists to decouple the states operated by the state machine from the external states that might be used by external entities, which allows the user to make internal states private.
+The library operates with two types of states. The first one is the external state, which must be declared as an enum. The second type is internal in relation to the user defined stateful object, must inherit the `State` base class defined in `csm::SyntaxDefinitions` and specialized with the corresponding enum value. This separarion exists to decouple the states operated by the state machine from the external states that might be used by external entities, which allows the user to make internal states private.
 
-Internal states might define entry/exit actions that are called upon the corresponding transition. These definitions are optional. Both of the actions are supplied with the state information, a reference to the object itself and a reference to the action that caused the transition. 
+Internal states might define entry/exit actions that are called upon the corresponding transition. These definitions are optional. Both of the actions are supplied with the state information, a reference to the object itself and a reference to the action that caused the transition.
 
 Example:
 ```c++
@@ -50,17 +50,25 @@ struct Object : csm::StateMachine<Object, ObjectState>
     void OnLeave(Object&, const Event&){}
   };
 };
+
 ```
+Upon a transition from `State1` to `State2` caused by `Event`, the state machine does the following:
+* Call `OnLeave<State2, Event>` for `State1`. Note that at this moment the current state is still `State1`.
+* Set the state to `State2`.
+* Call `OnEnter<State1, Event>` for `State2`.
+
 ### Event
-An event is simply any structure or a class that might or might not contain any information. It is used to alter the data of a stateful object or it's state.
+An event is simply any structure or a class that might or might not contain any information. It is used to alter the data or the state of the corresponding state machine.
 ### Guard
-A guard or a trait is a functional object that is used to define the conditions for a transition or an action. It must define a function call operator that accepts a reference to the corresponding stateful object as it's only argument and should return `bool`. 
+A guard or a trait is a functional object that is used to define the conditions for a transition or an action. It must define a function call operator that accepts a reference to the corresponding state machine as it's only argument and should return `bool`. 
 
 Example:
 ```c++
 struct Object : csm::StateMachine<Object, ObjectState>
 {
-  struct Guard{ bool operator()(const Object&){ return ...; } };
+  struct Guard{ 
+    bool operator()(const Object&){ return ...; } 
+  };
 };
 ```
 ### Action
@@ -121,7 +129,7 @@ Actions rules define the actions that events should trigger and conditions for t
 ...
 = Do<Action1, ...>
 ```
-Just as with the transition table, the rules are processed from top to bottom until a matching one is found and comprised of one or more entries, which are in turn can contain one or more statements. The `If` is also optional, omitting it would result in unconditional application of the corresponding event. The difference is that `Do` can contain several actions.
+Just as with the transition table, the rules are processed from top to bottom until the first matching rule is found, and comprised of one or more entries, which are in turn can contain one or more statements. The `If` is also optional, omitting it would result in unconditional application of the corresponding event. The difference is that `Do` can contain several actions.
 
 Example:
 ```c++
