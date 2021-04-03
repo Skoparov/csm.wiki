@@ -1,3 +1,3 @@
-The idea behind the `csm` state machine revolves around several concepts, which are listed on the [concepts](https://github.com/Skoparov/csm/wiki/Concepts) page. 
+The idea behind the `csm` state machine revolves around several concepts, which are listed in the [concepts](https://github.com/Skoparov/csm/wiki/Concepts) page. 
 
-The library provides a syntax that allows to create flexible definitions of state machine rules. The implementation decouples the event actions logic from that of state transitions and decouples state machine related declarations (such as states, actions, guards, transition or action rules) from the state machine itself to allow the creation of base classes containing shared logic.
+The library provides a syntax that allows to create flexible definitions of state machine rules. The implementation decouples the logic of event actions from that of state transitions and decouples state machine related declarations (such as states, actions, guards, transition or action rules) from the state machine itself to allow the creation of base classes containing some shared logic.
