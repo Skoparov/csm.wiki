@@ -11,7 +11,7 @@
 ### Syntax definitions
 All the syntax constructions required to declare transition tables and action rules are provided by `csm::SyntaxDefinitions` base class. It only contains type definitions and constexpr empty struct members.
 
-The `csm::SyntaxDefinitions` class is separated from the `csm::StateMachine` class to allow base classes defining common logic for several derived classes, as `csm::StateMachine` needs the derived class as it's template argument. 
+The `csm::SyntaxDefinitions` class is separated from the `csm::StateMachine` class to allow the creation of base classes defining common logic for several derived classes, as `csm::StateMachine` needs the derived class as it's template argument. 
 
 If you inherit from `csm::StateMachine` and the class already has `csm::SyntaxDefinitions` as it's base class, the 'csm::tags::NoSyntaxDefinitions' tag should be passed to `csm::StateMachine` as it inherits `csm::SyntaxDefinitions` by default.
 
