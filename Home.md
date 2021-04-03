@@ -43,7 +43,7 @@ Planned features include:
 The library is header only, so the only thing you ened to do is simply copy the file into your project's directory and include it.
 
 ## Basic example
-A very basic canonical example of a swtich state machine might look like this:
+A very basic canonical example of a switch state machine might look like this:
 ```c++
 #include <csm.h>
 
